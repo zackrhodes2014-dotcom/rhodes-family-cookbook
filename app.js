@@ -12,6 +12,7 @@
   let activeCategory = "All";
   let scale = 1;
   const checks = loadChecks();
+  const stepChecks = loadStepChecks();
 
   const SCALES = [
     { label: "Half", value: 0.5 },
@@ -30,6 +31,22 @@
   function saveChecks() {
     try {
       localStorage.setItem("rhodes-cookbook-checks", JSON.stringify(checks));
+    } catch {
+      /* private mode */
+    }
+  }
+
+  function loadStepChecks() {
+    try {
+      return JSON.parse(localStorage.getItem("rhodes-cookbook-steps") || "{}");
+    } catch {
+      return {};
+    }
+  }
+
+  function saveStepChecks() {
+    try {
+      localStorage.setItem("rhodes-cookbook-steps", JSON.stringify(stepChecks));
     } catch {
       /* private mode */
     }
@@ -229,6 +246,18 @@
     return checks[id];
   }
 
+  function stepSet(id) {
+    if (!stepChecks[id]) stepChecks[id] = {};
+    return stepChecks[id];
+  }
+
+  function paintStep(button, done) {
+    button.setAttribute("aria-checked", done ? "true" : "false");
+    button.classList.toggle("is-done", done);
+    const num = button.querySelector(".step-num");
+    if (num) num.textContent = done ? "✓" : button.dataset.number;
+  }
+
   function renderRecipe(recipe) {
     const groups = recipe.ingredientGroups || [];
     let index = 0;
@@ -258,7 +287,18 @@
       return '<button type="button" class="scale-btn" data-scale="' + option.value + '" aria-pressed="' + pressed + '">' + option.label + "</button>";
     }).join("");
 
-    const steps = (recipe.steps || []).map((step) => "<li><span>" + escapeHtml(step) + "</span></li>").join("");
+    const steps = (recipe.steps || [])
+      .map((step, stepIndex) => {
+        const done = Boolean(stepSet(recipe.id)[String(stepIndex)]);
+        const number = String(stepIndex + 1);
+        return (
+          '<li><button type="button" class="step' + (done ? " is-done" : "") + '" role="checkbox" aria-checked="' + (done ? "true" : "false") + '" data-step="' + stepIndex + '" data-number="' + number + '">' +
+          '<span class="step-num" aria-hidden="true">' + (done ? "✓" : number) + "</span>" +
+          '<span class="step-text"><span class="sr-only">Step ' + number + ": </span>" + escapeHtml(step) + "</span>" +
+          "</button></li>"
+        );
+      })
+      .join("");
     const serves = scaleServings(String(recipe.servings), scale);
     const scaleLabel = scale === 0.5 ? "Half batch" : scale === 2 ? "Double batch" : "Standard batch";
 
@@ -284,7 +324,11 @@
       '<button type="button" class="reset" id="reset-checks">Reset checks</button>' +
       "</section>" +
       '<section class="panel" aria-labelledby="steps-heading">' +
+      '<div class="section-head">' +
       '<h2 id="steps-heading">Steps</h2>' +
+      '<button type="button" class="reset" id="reset-steps">Reset steps</button>' +
+      "</div>" +
+      '<p class="steps-hint">Tap a step when you finish it.</p>' +
       '<ol class="steps">' + steps + "</ol>" +
       "</section>" +
       (recipe.tip
@@ -310,6 +354,23 @@
       checks[recipe.id] = {};
       saveChecks();
       renderRecipe(recipe);
+    });
+
+    recipeEl.querySelectorAll(".step").forEach((button) => {
+      button.addEventListener("click", () => {
+        const key = button.dataset.step;
+        const done = button.getAttribute("aria-checked") !== "true";
+        stepSet(recipe.id)[key] = done;
+        saveStepChecks();
+        paintStep(button, done);
+      });
+    });
+
+    const resetSteps = document.getElementById("reset-steps");
+    resetSteps.addEventListener("click", () => {
+      stepChecks[recipe.id] = {};
+      saveStepChecks();
+      recipeEl.querySelectorAll(".step").forEach((button) => paintStep(button, false));
     });
   }
 
