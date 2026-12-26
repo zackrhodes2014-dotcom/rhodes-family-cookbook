@@ -200,6 +200,38 @@
         "Grill and finish in butter: Grill the marinated meat until cooked through, then transfer each finished piece straight into the Pyrex dish to swim in the melted butter. Top with sliced green onions once all the meat is done."
       ],
       "tip": "Use regular soy sauce rather than dark soy sauce so the marinade doesn't overpower the meat, and don't skip the melted butter bath—it's the linchpin of the dish."
+    },
+    {
+      "id": "southwest-chicken-mccormick",
+      "title": "Southwest Chicken (McCormick)",
+      "category": "Grill",
+      "prep": "30 min marinate",
+      "cook": "12–14 min (6–7 min per side)",
+      "servings": "Not listed",
+      "summary": "Grilled boneless skinless chicken breasts marinated in oil, vinegar, fresh cilantro, chili powder, garlic powder, Italian seasoning, and cumin.",
+      "ingredientGroups": [
+        {
+          "name": "",
+          "items": [
+            "1/3 cup oil",
+            "3 tablespoons vinegar",
+            "1 tablespoon chopped fresh cilantro",
+            "2 teaspoons McCormick Chili Powder",
+            "1 teaspoon McCormick Garlic Powder",
+            "1 teaspoon McCormick Perfect Pinch Italian Seasoning",
+            "1/2 teaspoon McCormick Ground Cumin",
+            "1/2 teaspoon salt",
+            "1/4 teaspoon McCormick Pure Ground Black Pepper",
+            "1 pound boneless skinless chicken breast halves"
+          ]
+        }
+      ],
+      "steps": [
+        "Mix oil, vinegar, and seasonings in a small bowl. Place chicken in a large resealable plastic bag or glass dish. Add marinade; turn to coat well.",
+        "Refrigerate 30 minutes or longer for extra flavor. Remove chicken from marinade. Discard any remaining marinade.",
+        "Grill over medium-high heat 6 to 7 minutes per side or until chicken is cooked through, turning frequently."
+      ],
+      "tip": "Nutrition (per serving): Calories 198, Protein 26 g, Total Fat 10 g, Carbs 1 g, Sodium 220 mg."
     }
   ]
 }
