@@ -537,3 +537,12 @@ main { padding: 12px 16px 40px; }
 }
 .no-speech .speak { display: none; }
 .step-row .speak { align-self: center; }
+
+.speech-status {
+  margin: 14px 2px 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--copper-soft);
+  color: var(--copper-dark);
+  font-weight: 700;
+}

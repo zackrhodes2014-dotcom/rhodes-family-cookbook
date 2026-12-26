@@ -16,6 +16,9 @@
   const speechSupported = "speechSynthesis" in window && typeof window.SpeechSynthesisUtterance === "function";
   let activeSpeakButton = null;
   let speakGeneration = 0;
+  let currentUtterance = null;
+  let speechStarted = false;
+  let speechWatch = null;
 
   const SCALES = [
     { label: "Half", value: 0.5 },
@@ -290,57 +293,148 @@
     });
   }
 
+  function speechIsBusy() {
+    if (!speechSupported) return false;
+    try {
+      return Boolean(window.speechSynthesis.speaking || window.speechSynthesis.pending);
+    } catch {
+      return false;
+    }
+  }
+
+  function cancelSpeechIfBusy() {
+    // Calling cancel() when nothing is queued can drop the next utterance
+    // on Safari/WebKit and some Chromium builds.
+    if (!speechIsBusy()) return;
+    try {
+      window.speechSynthesis.cancel();
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function clearSpeechWatch() {
+    if (speechWatch) {
+      clearTimeout(speechWatch);
+      speechWatch = null;
+    }
+  }
+
+  function showSpeechStatus(message) {
+    let status = document.getElementById("speech-status");
+    if (!status) {
+      status = document.createElement("p");
+      status.id = "speech-status";
+      status.className = "speech-status";
+      status.setAttribute("role", "status");
+      const host = recipeEl.hidden ? document.querySelector("main") : recipeEl;
+      host.appendChild(status);
+    }
+    status.hidden = !message;
+    status.textContent = message || "";
+  }
+
+  function hideSpeechStatus() {
+    const status = document.getElementById("speech-status");
+    if (status) {
+      status.hidden = true;
+      status.textContent = "";
+    }
+  }
+
   function stopSpeech() {
     speakGeneration += 1;
-    if (speechSupported) {
-      try {
-        window.speechSynthesis.cancel();
-      } catch {
-        /* ignore */
-      }
-    }
+    clearSpeechWatch();
+    cancelSpeechIfBusy();
+    currentUtterance = null;
+    speechStarted = false;
     clearSpeakingHighlight();
   }
 
-  function pickVoice() {
+  function pickLocalVoice() {
     if (!speechSupported) return null;
-    const voices = window.speechSynthesis.getVoices() || [];
-    return (
-      voices.find((voice) => voice.lang === "en-US") ||
-      voices.find((voice) => voice.lang && voice.lang.toLowerCase().startsWith("en-us")) ||
-      voices.find((voice) => voice.lang && voice.lang.toLowerCase().startsWith("en")) ||
-      null
-    );
+    let voices = [];
+    try {
+      voices = window.speechSynthesis.getVoices() || [];
+    } catch {
+      return null;
+    }
+    return voices.find((voice) => {
+      if (!voice || !voice.localService) return false;
+      const lang = String(voice.lang || "").toLowerCase().replace("_", "-");
+      return lang === "en-us" || lang.startsWith("en-us-");
+    }) || null;
   }
 
   function speakLine(button) {
     if (!speechSupported) return;
     const sameButton = activeSpeakButton === button;
-    const busy = sameButton && (button.classList.contains("is-speaking") || window.speechSynthesis.speaking || window.speechSynthesis.pending);
+    const stopping = sameButton && (button.classList.contains("is-speaking") || speechIsBusy());
     stopSpeech();
-    if (busy) return;
+    if (stopping) return;
 
     const text = button.dataset.speech || "";
     if (!text) return;
+
+    hideSpeechStatus();
     const generation = speakGeneration;
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = "en-US";
+    utterance.volume = 1;
+    utterance.pitch = 1;
     utterance.rate = 0.97;
-    const voice = pickVoice();
+    const voice = pickLocalVoice();
     if (voice) utterance.voice = voice;
+    currentUtterance = utterance;
+    speechStarted = false;
 
     const finish = () => {
       if (generation !== speakGeneration) return;
+      clearSpeechWatch();
+      currentUtterance = null;
       clearSpeakingHighlight();
     };
+    utterance.onstart = () => {
+      if (generation !== speakGeneration) return;
+      speechStarted = true;
+      clearSpeechWatch();
+    };
     utterance.onend = finish;
-    utterance.onerror = finish;
+    utterance.onerror = (event) => {
+      if (generation !== speakGeneration) return;
+      const reason = event && event.error;
+      finish();
+      if (reason === "interrupted" || reason === "canceled" || reason === "cancelled") return;
+      showSpeechStatus("This browser couldn't read that line aloud. Check the volume, or open the cookbook in Safari or Chrome.");
+    };
 
     button.dataset.label = button.getAttribute("aria-label") || "";
     button.classList.add("is-speaking");
     button.setAttribute("aria-label", "Stop reading");
     activeSpeakButton = button;
-    window.speechSynthesis.speak(utterance);
+
+    try {
+      if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+    } catch {
+      /* ignore */
+    }
+
+    try {
+      window.speechSynthesis.speak(utterance);
+    } catch {
+      finish();
+      showSpeechStatus("This browser couldn't read that line aloud. Check the volume, or open the cookbook in Safari or Chrome.");
+      return;
+    }
+
+    speechWatch = setTimeout(() => {
+      if (generation !== speakGeneration) return;
+      if (speechStarted) return;
+      if (speechIsBusy()) return;
+      clearSpeakingHighlight();
+      currentUtterance = null;
+      showSpeechStatus("This browser didn't start reading aloud. Check the volume, or open the cookbook in Safari or Chrome.");
+    }, 1500);
   }
 
   function bindSpeakButtons() {
@@ -517,6 +611,7 @@
   searchEl.addEventListener("input", renderCards);
   window.addEventListener("hashchange", () => {
     stopSpeech();
+    hideSpeechStatus();
     scale = 1;
     route();
   });
