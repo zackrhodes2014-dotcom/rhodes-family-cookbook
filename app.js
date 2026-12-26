@@ -21,11 +21,19 @@
   let speechWatch = null;
   let audioManifest = {};
   let audioGeneration = 0;
-  const audioEl = new Audio();
+  const AUDIO_VERSION = "20261226e";
+  const audioEl = document.getElementById("cookbook-audio") || new Audio();
   audioEl.id = "cookbook-audio";
   audioEl.preload = "auto";
+  audioEl.muted = false;
+  audioEl.volume = 1;
   audioEl.setAttribute("playsinline", "");
-  document.body.appendChild(audioEl);
+  audioEl.setAttribute("webkit-playsinline", "");
+  if (!audioEl.isConnected) document.body.appendChild(audioEl);
+  let audioContext = null;
+  let currentSource = null;
+  let audioWatch = null;
+  let fallbackStarted = false;
 
   const SCALES = [
     { label: "Half", value: 0.5 },
@@ -348,15 +356,140 @@
     }
   }
 
+  function clearAudioWatch() {
+    if (audioWatch) {
+      clearTimeout(audioWatch);
+      audioWatch = null;
+    }
+  }
+
+  function stopBuffer() {
+    if (!currentSource) return;
+    try {
+      currentSource.onended = null;
+      currentSource.stop();
+    } catch {
+      /* already stopped */
+    }
+    currentSource = null;
+  }
+
   function stopAudio() {
     audioGeneration += 1;
+    fallbackStarted = false;
+    clearAudioWatch();
+    stopBuffer();
     try {
       audioEl.pause();
       audioEl.removeAttribute("src");
-      audioEl.load();
     } catch {
       /* ignore */
     }
+  }
+
+  function audioErrorText(error) {
+    if (!error) return "unknown";
+    if (typeof error === "string") return error;
+    const name = error.name || "";
+    const code = error.code != null ? String(error.code) : "";
+    const message = error.message || "";
+    return [name, code, message].filter(Boolean).join(" ") || "unknown";
+  }
+
+  function showAudioError(error) {
+    clearSpeakingHighlight();
+    showSpeechStatus("Audio error: " + audioErrorText(error));
+  }
+
+  function unlockAudioContext() {
+    const Ctor = window.AudioContext || window.webkitAudioContext;
+    if (!Ctor) return null;
+    if (!audioContext) audioContext = new Ctor();
+    if (audioContext.state === "suspended") {
+      try {
+        const resumed = audioContext.resume();
+        if (resumed && typeof resumed.catch === "function") resumed.catch(() => {});
+      } catch {
+        /* ignore */
+      }
+    }
+    return audioContext;
+  }
+
+  function decodeBuffer(ctx, data) {
+    return new Promise((resolve, reject) => {
+      let settled = false;
+      const ok = (buffer) => {
+        if (!settled) {
+          settled = true;
+          resolve(buffer);
+        }
+      };
+      const bad = (error) => {
+        if (!settled) {
+          settled = true;
+          reject(error || new Error("decode failed"));
+        }
+      };
+      try {
+        const result = ctx.decodeAudioData(data, ok, bad);
+        if (result && typeof result.then === "function") result.then(ok, bad);
+      } catch (error) {
+        bad(error);
+      }
+    });
+  }
+
+  function playWithWebAudio(button, src, generation) {
+    if (generation !== audioGeneration || fallbackStarted) return;
+    fallbackStarted = true;
+    clearAudioWatch();
+    try {
+      audioEl.pause();
+    } catch {
+      /* ignore */
+    }
+    const ctx = unlockAudioContext();
+    if (!ctx) {
+      showAudioError("AudioContext unavailable");
+      return;
+    }
+    const url = src + (src.includes("?") ? "&" : "?") + "v=" + AUDIO_VERSION;
+    fetch(url, { cache: "no-store" })
+      .then((response) => {
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        return response.arrayBuffer();
+      })
+      .then((data) => decodeBuffer(ctx, data.slice(0)))
+      .then((buffer) => {
+        if (generation !== audioGeneration) return;
+        const startSource = () => {
+          if (generation !== audioGeneration) return;
+          stopBuffer();
+          const source = ctx.createBufferSource();
+          source.buffer = buffer;
+          source.connect(ctx.destination);
+          source.onended = () => {
+            if (generation !== audioGeneration) return;
+            currentSource = null;
+            clearSpeakingHighlight();
+          };
+          currentSource = source;
+          source.start(0);
+          markSpeaking(button);
+        };
+        if (ctx.state === "suspended") {
+          const resumed = ctx.resume();
+          if (resumed && typeof resumed.then === "function") resumed.then(startSource, (error) => showAudioError(error));
+          else startSource();
+        } else {
+          startSource();
+        }
+      })
+      .catch((error) => {
+        if (generation !== audioGeneration) return;
+        showAudioError(error);
+      });
   }
 
   function stopSpeech() {
@@ -386,25 +519,57 @@
     const generation = audioGeneration;
     hideSpeechStatus();
     markSpeaking(button);
-    audioEl.src = src;
-    const playResult = audioEl.play();
+    unlockAudioContext();
+    fallbackStarted = false;
+    audioEl.muted = false;
+    audioEl.volume = 1;
+    const url = src + (src.includes("?") ? "&" : "?") + "v=" + AUDIO_VERSION;
+    audioEl.src = url;
+    try {
+      audioEl.currentTime = 0;
+    } catch {
+      /* ignore */
+    }
+    let playResult;
+    try {
+      playResult = audioEl.play();
+    } catch (error) {
+      playWithWebAudio(button, src, generation);
+      return;
+    }
     if (playResult && typeof playResult.catch === "function") {
       playResult.catch((error) => {
         if (generation !== audioGeneration) return;
         if (error && error.name === "AbortError") return;
-        clearSpeakingHighlight();
-        showSpeechStatus("Couldn't play that line. Check the volume and tap the speaker again.");
+        playWithWebAudio(button, src, generation);
       });
     }
+    clearAudioWatch();
+    audioWatch = setTimeout(() => {
+      if (generation !== audioGeneration || fallbackStarted) return;
+      if (currentSource) return;
+      if (!audioEl.paused && audioEl.currentTime > 0) return;
+      playWithWebAudio(button, src, generation);
+    }, 1200);
   }
 
   audioEl.addEventListener("ended", () => {
+    if (currentSource || fallbackStarted) return;
     clearSpeakingHighlight();
+  });
+  audioEl.addEventListener("playing", () => {
+    if (audioEl.currentTime > 0) clearAudioWatch();
+  });
+  audioEl.addEventListener("timeupdate", () => {
+    if (audioEl.currentTime > 0) clearAudioWatch();
   });
   audioEl.addEventListener("error", () => {
     if (!audioEl.getAttribute("src")) return;
-    clearSpeakingHighlight();
-    showSpeechStatus("Couldn't play that line. Check the volume and tap the speaker again.");
+    if (fallbackStarted) return;
+    const button = activeSpeakButton;
+    const src = audioEl.getAttribute("src");
+    if (!button || !src) return;
+    playWithWebAudio(button, src.replace(/[?&]v=[^&]+$/, ""), audioGeneration);
   });
 
   function pickLocalVoice() {
@@ -686,11 +851,11 @@
   window.addEventListener("pagehide", stopSpeech);
 
   Promise.all([
-    fetch("recipes.json", { cache: "no-cache" }).then((response) => {
+    fetch("recipes.json?v=" + AUDIO_VERSION, { cache: "no-store" }).then((response) => {
       if (!response.ok) throw new Error("recipes");
       return response.json();
     }),
-    fetch("audio/manifest.json", { cache: "no-cache" })
+    fetch("audio/manifest.json?v=" + AUDIO_VERSION, { cache: "no-store" })
       .then((response) => (response.ok ? response.json() : { clips: {} }))
       .catch(() => ({ clips: {} })),
   ])
