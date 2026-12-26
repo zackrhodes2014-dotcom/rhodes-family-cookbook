@@ -2,7 +2,7 @@
 """Generate neural MP3 clips for the Rhodes Family Cookbook speaker buttons.
 
 Uses the same ingredient scaling logic as app.js, then edge-tts
-(en-US-AvaNeural). Re-run after adding or editing recipes:
+(en-US-EmmaMultilingualNeural). Re-run after adding or editing recipes:
 
     python3 scripts/generate-audio.py
 """
@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-VOICE = "en-US-AvaNeural"
+VOICE = "en-US-EmmaMultilingualNeural"
 CLIPS_PATH = ROOT / "scripts" / ".clips.json"
 
 

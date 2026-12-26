@@ -21,7 +21,7 @@
   let speechWatch = null;
   let audioManifest = {};
   let audioGeneration = 0;
-  const AUDIO_VERSION = "20261226f";
+  const AUDIO_VERSION = "20261226g";
   const audioEl = document.getElementById("cookbook-audio") || new Audio();
   audioEl.id = "cookbook-audio";
   audioEl.preload = "auto";
