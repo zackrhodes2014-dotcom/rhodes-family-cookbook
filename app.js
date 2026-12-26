@@ -19,6 +19,13 @@
   let currentUtterance = null;
   let speechStarted = false;
   let speechWatch = null;
+  let audioManifest = {};
+  let audioGeneration = 0;
+  const audioEl = new Audio();
+  audioEl.id = "cookbook-audio";
+  audioEl.preload = "auto";
+  audioEl.setAttribute("playsinline", "");
+  document.body.appendChild(audioEl);
 
   const SCALES = [
     { label: "Half", value: 0.5 },
@@ -272,10 +279,9 @@
     '<path d="M17.8 6.2a7.4 7.4 0 0 1 0 11.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' +
     "</svg>";
 
-  function speakButton(label, speech) {
-    if (!speechSupported) return "";
+  function speakButton(label, speech, audioKey) {
     return (
-      '<button type="button" class="speak" aria-label="' + escapeHtml(label) + '" data-speech="' + escapeHtml(speech) + '">' +
+      '<button type="button" class="speak" aria-label="' + escapeHtml(label) + '" data-speech="' + escapeHtml(speech) + '" data-audio-key="' + escapeHtml(audioKey) + '">' +
       SPEAKER_ICON +
       "</button>"
     );
@@ -342,14 +348,64 @@
     }
   }
 
+  function stopAudio() {
+    audioGeneration += 1;
+    try {
+      audioEl.pause();
+      audioEl.removeAttribute("src");
+      audioEl.load();
+    } catch {
+      /* ignore */
+    }
+  }
+
   function stopSpeech() {
     speakGeneration += 1;
     clearSpeechWatch();
+    stopAudio();
     cancelSpeechIfBusy();
     currentUtterance = null;
     speechStarted = false;
     clearSpeakingHighlight();
   }
+
+  function clipFor(button) {
+    const key = button.dataset.audioKey;
+    if (!key || !audioManifest[key]) return "";
+    return audioManifest[key];
+  }
+
+  function markSpeaking(button) {
+    button.dataset.label = button.getAttribute("aria-label") || "";
+    button.classList.add("is-speaking");
+    button.setAttribute("aria-label", "Stop reading");
+    activeSpeakButton = button;
+  }
+
+  function playClip(button, src) {
+    const generation = audioGeneration;
+    hideSpeechStatus();
+    markSpeaking(button);
+    audioEl.src = src;
+    const playResult = audioEl.play();
+    if (playResult && typeof playResult.catch === "function") {
+      playResult.catch((error) => {
+        if (generation !== audioGeneration) return;
+        if (error && error.name === "AbortError") return;
+        clearSpeakingHighlight();
+        showSpeechStatus("Couldn't play that line. Check the volume and tap the speaker again.");
+      });
+    }
+  }
+
+  audioEl.addEventListener("ended", () => {
+    clearSpeakingHighlight();
+  });
+  audioEl.addEventListener("error", () => {
+    if (!audioEl.getAttribute("src")) return;
+    clearSpeakingHighlight();
+    showSpeechStatus("Couldn't play that line. Check the volume and tap the speaker again.");
+  });
 
   function pickLocalVoice() {
     if (!speechSupported) return null;
@@ -367,11 +423,22 @@
   }
 
   function speakLine(button) {
-    if (!speechSupported) return;
     const sameButton = activeSpeakButton === button;
-    const stopping = sameButton && (button.classList.contains("is-speaking") || speechIsBusy());
+    const audioPlaying = sameButton && !audioEl.paused && Boolean(audioEl.getAttribute("src"));
+    const stopping = sameButton && (button.classList.contains("is-speaking") || audioPlaying || speechIsBusy());
+    const clip = clipFor(button);
     stopSpeech();
     if (stopping) return;
+
+    if (clip) {
+      playClip(button, clip);
+      return;
+    }
+
+    if (!speechSupported) {
+      showSpeechStatus("Couldn't play that line. Check the volume and tap the speaker again.");
+      return;
+    }
 
     const text = button.dataset.speech || "";
     if (!text) return;
@@ -452,10 +519,10 @@
     const groups = recipe.ingredientGroups || [];
     let index = 0;
     const groupHtml = groups
-      .map((group) => {
+      .map((group, groupIndex) => {
         const heading = group.name ? '<h3 class="group-name">' + escapeHtml(group.name) + "</h3>" : "";
         const items = (group.items || [])
-          .map((item) => {
+          .map((item, itemIndex) => {
             const key = String(index);
             const scaled = scaleIngredient(item, scale);
             const isChecked = Boolean(checkedSet(recipe.id)[key]);
@@ -466,7 +533,7 @@
               '<input type="checkbox" data-key="' + key + '"' + (isChecked ? " checked" : "") + ">" +
               "<span>" + escapeHtml(scaled) + "</span>" +
               "</label>" +
-              speakButton("Read ingredient aloud", scaled) +
+              speakButton("Read ingredient aloud", scaled, recipe.id + "|ing|" + groupIndex + "|" + itemIndex + "|" + scale) +
               "</li>"
             );
           })
@@ -490,7 +557,7 @@
           '<span class="step-num" aria-hidden="true">' + (done ? "✓" : number) + "</span>" +
           '<span class="step-text"><span class="sr-only">Step ' + number + ": </span>" + escapeHtml(step) + "</span>" +
           "</button>" +
-          speakButton("Read step " + number + " aloud", "Step " + number + ". " + step) +
+          speakButton("Read step " + number + " aloud", "Step " + number + ". " + step, recipe.id + "|step|" + stepIndex) +
           "</li>"
         );
       })
@@ -618,15 +685,18 @@
 
   window.addEventListener("pagehide", stopSpeech);
 
-  if (!speechSupported) document.body.classList.add("no-speech");
-
-  fetch("recipes.json", { cache: "no-cache" })
-    .then((response) => {
+  Promise.all([
+    fetch("recipes.json", { cache: "no-cache" }).then((response) => {
       if (!response.ok) throw new Error("recipes");
       return response.json();
-    })
-    .then((data) => {
+    }),
+    fetch("audio/manifest.json", { cache: "no-cache" })
+      .then((response) => (response.ok ? response.json() : { clips: {} }))
+      .catch(() => ({ clips: {} })),
+  ])
+    .then(([data, manifest]) => {
       recipes = Array.isArray(data) ? data : data.recipes || [];
+      audioManifest = (manifest && manifest.clips) || {};
       route();
     })
     .catch(() => {
