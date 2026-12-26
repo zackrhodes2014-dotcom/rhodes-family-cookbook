@@ -13,6 +13,9 @@
   let scale = 1;
   const checks = loadChecks();
   const stepChecks = loadStepChecks();
+  const speechSupported = "speechSynthesis" in window && typeof window.SpeechSynthesisUtterance === "function";
+  let activeSpeakButton = null;
+  let speakGeneration = 0;
 
   const SCALES = [
     { label: "Half", value: 0.5 },
@@ -258,7 +261,100 @@
     if (num) num.textContent = done ? "✓" : button.dataset.number;
   }
 
+
+  const SPEAKER_ICON =
+    '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+    '<path d="M4 9.2v5.6h3.4L12 18.6V5.4L7.4 9.2H4z" fill="currentColor"/>' +
+    '<path d="M15.2 8.6a4.2 4.2 0 0 1 0 6.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' +
+    '<path d="M17.8 6.2a7.4 7.4 0 0 1 0 11.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' +
+    "</svg>";
+
+  function speakButton(label, speech) {
+    if (!speechSupported) return "";
+    return (
+      '<button type="button" class="speak" aria-label="' + escapeHtml(label) + '" data-speech="' + escapeHtml(speech) + '">' +
+      SPEAKER_ICON +
+      "</button>"
+    );
+  }
+
+  function clearSpeakingHighlight() {
+    if (activeSpeakButton) {
+      activeSpeakButton.classList.remove("is-speaking");
+      const label = activeSpeakButton.dataset.label;
+      if (label) activeSpeakButton.setAttribute("aria-label", label);
+      activeSpeakButton = null;
+    }
+    document.querySelectorAll(".speak.is-speaking").forEach((button) => {
+      button.classList.remove("is-speaking");
+    });
+  }
+
+  function stopSpeech() {
+    speakGeneration += 1;
+    if (speechSupported) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        /* ignore */
+      }
+    }
+    clearSpeakingHighlight();
+  }
+
+  function pickVoice() {
+    if (!speechSupported) return null;
+    const voices = window.speechSynthesis.getVoices() || [];
+    return (
+      voices.find((voice) => voice.lang === "en-US") ||
+      voices.find((voice) => voice.lang && voice.lang.toLowerCase().startsWith("en-us")) ||
+      voices.find((voice) => voice.lang && voice.lang.toLowerCase().startsWith("en")) ||
+      null
+    );
+  }
+
+  function speakLine(button) {
+    if (!speechSupported) return;
+    const sameButton = activeSpeakButton === button;
+    const busy = sameButton && (button.classList.contains("is-speaking") || window.speechSynthesis.speaking || window.speechSynthesis.pending);
+    stopSpeech();
+    if (busy) return;
+
+    const text = button.dataset.speech || "";
+    if (!text) return;
+    const generation = speakGeneration;
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = "en-US";
+    utterance.rate = 0.97;
+    const voice = pickVoice();
+    if (voice) utterance.voice = voice;
+
+    const finish = () => {
+      if (generation !== speakGeneration) return;
+      clearSpeakingHighlight();
+    };
+    utterance.onend = finish;
+    utterance.onerror = finish;
+
+    button.dataset.label = button.getAttribute("aria-label") || "";
+    button.classList.add("is-speaking");
+    button.setAttribute("aria-label", "Stop reading");
+    activeSpeakButton = button;
+    window.speechSynthesis.speak(utterance);
+  }
+
+  function bindSpeakButtons() {
+    recipeEl.querySelectorAll(".speak").forEach((button) => {
+      button.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        speakLine(button);
+      });
+    });
+  }
+
   function renderRecipe(recipe) {
+    stopSpeech();
     const groups = recipe.ingredientGroups || [];
     let index = 0;
     const groupHtml = groups
@@ -271,10 +367,13 @@
             const isChecked = Boolean(checkedSet(recipe.id)[key]);
             index += 1;
             return (
-              '<li><label class="ing">' +
+              '<li class="ing-row">' +
+              '<label class="ing">' +
               '<input type="checkbox" data-key="' + key + '"' + (isChecked ? " checked" : "") + ">" +
               "<span>" + escapeHtml(scaled) + "</span>" +
-              "</label></li>"
+              "</label>" +
+              speakButton("Read ingredient aloud", scaled) +
+              "</li>"
             );
           })
           .join("");
@@ -292,10 +391,13 @@
         const done = Boolean(stepSet(recipe.id)[String(stepIndex)]);
         const number = String(stepIndex + 1);
         return (
-          '<li><button type="button" class="step' + (done ? " is-done" : "") + '" role="checkbox" aria-checked="' + (done ? "true" : "false") + '" data-step="' + stepIndex + '" data-number="' + number + '">' +
+          '<li class="step-row">' +
+          '<button type="button" class="step' + (done ? " is-done" : "") + '" role="checkbox" aria-checked="' + (done ? "true" : "false") + '" data-step="' + stepIndex + '" data-number="' + number + '">' +
           '<span class="step-num" aria-hidden="true">' + (done ? "✓" : number) + "</span>" +
           '<span class="step-text"><span class="sr-only">Step ' + number + ": </span>" + escapeHtml(step) + "</span>" +
-          "</button></li>"
+          "</button>" +
+          speakButton("Read step " + number + " aloud", "Step " + number + ". " + step) +
+          "</li>"
         );
       })
       .join("");
@@ -372,6 +474,8 @@
       saveStepChecks();
       recipeEl.querySelectorAll(".step").forEach((button) => paintStep(button, false));
     });
+
+    bindSpeakButtons();
   }
 
   function currentId() {
@@ -412,9 +516,14 @@
 
   searchEl.addEventListener("input", renderCards);
   window.addEventListener("hashchange", () => {
+    stopSpeech();
     scale = 1;
     route();
   });
+
+  window.addEventListener("pagehide", stopSpeech);
+
+  if (!speechSupported) document.body.classList.add("no-speech");
 
   fetch("recipes.json", { cache: "no-cache" })
     .then((response) => {
