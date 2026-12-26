@@ -85,6 +85,121 @@
         "Serve: Pile onto toasted buns with pickles or coleslaw on the side. Leftovers freeze well in zip-top bags."
       ],
       "tip": "Resist lifting the lid during the first 6 hours—every peek drops the pot temperature and adds 15–20 minutes to the cook time."
+    },
+    {
+      "id": "ranch-pork-chops",
+      "title": "3 Ingredient Crockpot Ranch Pork Chops",
+      "category": "Crock Pot",
+      "prep": "15 min",
+      "cook": "6–7 hr Low (or 3–4 hr High)",
+      "servings": "6",
+      "summary": "A creamy, comforting slow cooker dinner made with tender pork chops and rich ranch flavor—perfect for easy weeknight meals, family dinners, and effortless crockpot cooking.",
+      "ingredientGroups": [
+        {
+          "name": "",
+          "items": [
+            "4 boneless pork chops about 1 to 1 1/2 inches thick",
+            "1 (1-ounce) packet ranch seasoning mix",
+            "1 (10.5-ounce) can condensed cream of chicken soup"
+          ]
+        }
+      ],
+      "steps": [
+        "Lightly coat the inside of a 5- to 6-quart slow cooker with nonstick cooking spray.",
+        "Arrange the pork chops in a single layer in the bottom of the slow cooker.",
+        "In a medium bowl, whisk together the condensed cream of chicken soup and ranch seasoning mix until smooth.",
+        "Pour the ranch mixture evenly over the pork chops, making sure they are well coated.",
+        "Cover with the lid and cook on Low for 6–7 hours or on High for 3–4 hours.",
+        "The pork chops are done when they are fork-tender and reach an internal temperature of 145°F (63°C).",
+        "Spoon the creamy ranch sauce over the pork chops before serving."
+      ],
+      "tip": ""
+    },
+    {
+      "id": "honey-garlic-chicken-noodles",
+      "title": "Crockpot Honey Garlic Chicken Noodles",
+      "category": "Crock Pot",
+      "prep": "10 min",
+      "cook": "8 hr (Low 6–8 hr or High 3–4 hr)",
+      "servings": "Not listed",
+      "summary": "Tender chicken coated in a sweet and savory honey garlic sauce and mixed with soft noodles—a family favorite that practically cooks itself.",
+      "ingredientGroups": [
+        {
+          "name": "For the Chicken and Sauce",
+          "items": [
+            "4 boneless, skinless chicken thighs or breasts",
+            "1/2 cup honey",
+            "1/4 cup soy sauce",
+            "2 tbsp hoisin sauce",
+            "4 garlic cloves, minced",
+            "1 tsp fresh ginger, grated",
+            "1 tbsp rice vinegar",
+            "1/4 tsp chili flakes (optional)",
+            "1 cup chicken broth"
+          ]
+        },
+        {
+          "name": "For Thickening and Noodles",
+          "items": [
+            "1 tbsp cornstarch mixed with 2 tbsp water",
+            "300 g egg noodles, spaghetti, or your choice of noodles, cooked"
+          ]
+        },
+        {
+          "name": "Optional Garnishes",
+          "items": [
+            "Sliced green onions",
+            "Sesame seeds"
+          ]
+        }
+      ],
+      "steps": [
+        "Whisk together honey, soy sauce, hoisin sauce, garlic, ginger, rice vinegar, and chili flakes in a bowl.",
+        "Place chicken in the crockpot. Pour the sauce over the chicken and add chicken broth.",
+        "Low: Cook for 6–8 hours or High: Cook for 3–4 hours.",
+        "Remove the cooked chicken, shred it, and set it aside.",
+        "Add the cornstarch slurry to the crockpot. Cook on high for 10 minutes until the sauce thickens.",
+        "Return the shredded chicken to the crockpot. Add cooked noodles and mix well to coat everything in the sauce.",
+        "Garnish with sliced green onions and sesame seeds if desired. Serve hot and enjoy!"
+      ],
+      "tip": "Equipment: 6 quart slow cooker."
+    },
+    {
+      "id": "hawaiian-bbq-feast",
+      "title": "Hawaiian BBQ Feast",
+      "category": "Grill",
+      "prep": "15 min",
+      "cook": "4+ hr marinade + grill",
+      "servings": "6–8",
+      "summary": "Sweet soy, brown sugar, garlic, and fresh ginger marinated chicken thighs or beef short ribs, grilled and finished in a warm melted-butter Pyrex bath with green onions (adapted from bestrecipesevar.com / Fina).",
+      "ingredientGroups": [
+        {
+          "name": "Meat & Marinade",
+          "items": [
+            "Boneless skinless chicken thighs, beef short ribs, or meat of choice",
+            "1 cup packed light brown sugar",
+            "1 cup regular soy sauce (avoid dark soy sauce—too strong)",
+            "4–5 cloves garlic, chopped",
+            "1.5 tbsp fresh ginger root, chopped",
+            "1/4–1/2 large onion, sliced"
+          ]
+        },
+        {
+          "name": "For the Grill",
+          "items": [
+            "1 stick butter (for the 13x9 Pyrex dish)",
+            "4–5 green onions, sliced small"
+          ]
+        }
+      ],
+      "steps": [
+        "Dissolve the marinade: In a bowl, mix the packed light brown sugar and regular soy sauce together until almost all the sugar is dissolved.",
+        "Add aromatics: Stir in the chopped garlic, fresh ginger, and sliced onion, and let the mixture sit for a few minutes.",
+        "Marinate the meat: Place the meat in a zip-top bag and pour the marinade over it (split into two bags and double the marinade if cooking a large batch). Marinate for at least 4 hours.",
+        "Melt the butter: Place a 13x9 Pyrex dish (or smaller depending on meat amount) on the hot grill if there is room, or in a warm oven, and add 1 stick of butter so it melts.",
+        "Grill and finish in butter: Grill the marinated meat until cooked through, then transfer each finished piece straight into the Pyrex dish to swim in the melted butter. Top with sliced green onions once all the meat is done."
+      ],
+      "tip": "Use regular soy sauce rather than dark soy sauce so the marinade doesn't overpower the meat, and don't skip the melted butter bath—it's the linchpin of the dish."
     }
   ]
 }
