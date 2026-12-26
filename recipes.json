@@ -232,6 +232,45 @@
         "Grill over medium-high heat 6 to 7 minutes per side or until chicken is cooked through, turning frequently."
       ],
       "tip": "Nutrition (per serving): Calories 198, Protein 26 g, Total Fat 10 g, Carbs 1 g, Sodium 220 mg."
+    },
+    {
+      "id": "instant-pot-beef-stew",
+      "title": "Instant Pot Beef Stew (From Frozen Stew Beef)",
+      "category": "Soups & Stews",
+      "prep": "15 min",
+      "cook": "35 min High Pressure + 10 min Natural Release (~60 min total)",
+      "servings": "6–8",
+      "summary": "Frozen chopped stew beef pressure-cooked with onion, carrots, potatoes, and beef stew seasoning into a hearty weeknight stew.",
+      "ingredientGroups": [
+        {
+          "name": "",
+          "items": [
+            "2 to 2.5 lb frozen chopped stew beef (family pack)",
+            "2.5 cups beef broth",
+            "1 medium yellow onion, diced",
+            "4 medium carrots (about 1 lb), peeled and cut into 1-inch chunks",
+            "1.5 lb potatoes (3–4 medium Yukon Gold or russet), cut into 1.5-inch chunks",
+            "1 packet (1.5 oz) beef stew seasoning mix",
+            "2 tbsp tomato paste",
+            "1 tbsp Worcestershire sauce",
+            "3 cloves garlic, minced (or 1 tsp garlic powder)",
+            "1 tbsp olive oil or butter",
+            "1 tsp kosher salt",
+            "1/2 tsp black pepper",
+            "Optional thickener: 2 tbsp cornstarch + 2 tbsp cold water"
+          ]
+        }
+      ],
+      "steps": [
+        "Sauté aromatics: Turn the Instant Pot to Sauté (Normal). Add 1 tbsp olive oil or butter, then sauté the diced onion for 3–4 minutes until softened. Stir in the garlic and 2 tbsp tomato paste and cook 1 minute.",
+        "Deglaze the pot: Press Cancel. Pour in 2.5 cups beef broth and 1 tbsp Worcestershire sauce, scraping every browned bit off the bottom with a wooden spoon so you don't get a burn notice.",
+        "Season and add frozen beef: Whisk in the beef stew seasoning packet, 1 tsp kosher salt, and 1/2 tsp black pepper. Add the 2 to 2.5 lb frozen chopped stew beef (break apart any loose pieces if you can, or set the frozen pack right into the broth).",
+        "Layer vegetables on top: Pile the 1-inch carrot chunks and 1.5-inch potato chunks on top of the beef. Don't stir the veggies down to the bottom.",
+        "Pressure cook: Lock the lid, set the valve to Sealing, and cook on Manual / Pressure Cook High for 35 minutes (expect about 10–15 minutes to come to pressure from frozen).",
+        "Natural release: Let the pressure naturally release for 10 minutes, then carefully switch the valve to Venting to release any remaining steam. Open the lid and stir gently.",
+        "Thicken and serve (optional): If you want a thicker gravy, press Sauté, stir together 2 tbsp cornstarch and 2 tbsp cold water, pour it in, and simmer 2–3 minutes until thickened. Taste for salt and pepper and serve hot."
+      ],
+      "tip": ""
     }
   ]
 }
