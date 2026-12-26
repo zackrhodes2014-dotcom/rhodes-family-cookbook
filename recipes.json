@@ -1,0 +1,90 @@
+{
+  "title": "Rhodes Family Cookbook",
+  "recipes": [
+    {
+      "id": "salisbury-steak-meatballs",
+      "title": "Crock Pot Salisbury Steak Meatballs",
+      "category": "Crock Pot",
+      "prep": "20 min",
+      "cook": "4–5 hr Low (or 2–3 hr High)",
+      "servings": "6",
+      "summary": "Homemade ground beef meatballs browned and simmered in savory cream of mushroom and Worcestershire gravy over buttered egg noodles.",
+      "ingredientGroups": [
+        {
+          "name": "Meatballs",
+          "items": [
+            "2 lbs ground beef (80/20 or 85/15)",
+            "1 cup plain or Italian breadcrumbs (or crushed Ritz/saltines)",
+            "2 large eggs",
+            "1/3 cup milk",
+            "1 tbsp Worcestershire sauce",
+            "1 tsp garlic powder",
+            "1 tsp onion powder",
+            "1 tsp salt",
+            "1/2 tsp black pepper"
+          ]
+        },
+        {
+          "name": "Gravy",
+          "items": [
+            "2 cans (10.5 oz each) cream of mushroom soup",
+            "1 cup beef broth (plus a splash more if you like thinner gravy)",
+            "2 tbsp Worcestershire sauce",
+            "1 packet dry brown gravy mix or Lipton onion soup mix (optional, for extra punch)",
+            "1/2 cup sliced onions or mushrooms (optional)"
+          ]
+        },
+        {
+          "name": "To Serve",
+          "items": [
+            "16 oz wide egg noodles",
+            "2 tbsp butter"
+          ]
+        }
+      ],
+      "steps": [
+        "Mix the meatballs: Combine ground beef, breadcrumbs, eggs, milk, 1 tbsp Worcestershire, garlic powder, onion powder, salt, and pepper. Mix gently so they stay tender, then roll into 1.5-inch meatballs.",
+        "Brown the outside: Sear in a skillet over medium-high heat for 2–3 minutes per side until browned (they don't need to be cooked through), then move them to the Crock Pot.",
+        "Whisk the gravy: Stir together the cream of mushroom soup, beef broth, remaining 2 tbsp Worcestershire, and optional gravy or onion soup packet. Pour evenly over the meatballs (top with sliced onions or mushrooms if using).",
+        "Slow cook: Cover and cook on Low for 4–5 hours or High for 2–3 hours, until the meatballs reach 165°F inside and are fork-tender.",
+        "Serve over noodles: Boil the egg noodles during the last 15 minutes, drain, toss with butter, and ladle the meatballs and mushroom gravy over top."
+      ],
+      "tip": "Skip skillet splatter by baking the raw meatballs on a lined sheet pan at 400°F for 12–15 minutes before transferring them into the Crock Pot."
+    },
+    {
+      "id": "bbq-pulled-pork",
+      "title": "Crock Pot BBQ Pulled Pork",
+      "category": "Crock Pot",
+      "prep": "10 min",
+      "cook": "8 hr Low (or 4–5 hr High)",
+      "servings": "6–8",
+      "summary": "A 3.5 to 5 lb pork shoulder or pork butt rubbed with pantry spices and slow-cooked until it shreds effortlessly for pulled pork sandwiches.",
+      "ingredientGroups": [
+        {
+          "name": "",
+          "items": [
+            "4 lbs pork shoulder or pork butt roast (3.5–5 lbs, bone-in or boneless)",
+            "2 tbsp brown sugar",
+            "1 tbsp smoked paprika",
+            "1.5 tsp salt",
+            "1 tsp black pepper",
+            "1 tsp garlic powder",
+            "1 tsp onion powder",
+            "1/2 cup chicken broth or apple juice",
+            "2 tbsp apple cider vinegar",
+            "1.5 cups your favorite BBQ sauce, divided",
+            "8 hamburger buns or brioche rolls for serving"
+          ]
+        }
+      ],
+      "steps": [
+        "Season the pork: Pat the pork shoulder dry. Mix the brown sugar, smoked paprika, salt, pepper, garlic powder, and onion powder, then rub it all over the roast.",
+        "Load the Crock Pot: Pour the broth (or apple juice), apple cider vinegar, and half of the BBQ sauce into the bottom of the Crock Pot, then set the pork on top fat-side up.",
+        "Slow cook until shreddable: Cover and cook on Low for 8 hours (or High for 4–5 hours) until the meat falls apart easily with a fork (internal temp around 195–205°F).",
+        "Shred and sauce: Transfer the pork to a cutting board, discard any large fat pieces or bone, and shred with two forks. Return to the pot with the remaining BBQ sauce and a few spoonfuls of cooking liquid.",
+        "Serve: Pile onto toasted buns with pickles or coleslaw on the side. Leftovers freeze well in zip-top bags."
+      ],
+      "tip": "Resist lifting the lid during the first 6 hours—every peek drops the pot temperature and adds 15–20 minutes to the cook time."
+    }
+  ]
+}

@@ -1,0 +1,371 @@
+(() => {
+  const picker = document.getElementById("picker");
+  const recipeEl = document.getElementById("recipe");
+  const cardsEl = document.getElementById("cards");
+  const filtersEl = document.getElementById("filters");
+  const searchEl = document.getElementById("search");
+  const countEl = document.getElementById("count");
+  const emptyEl = document.getElementById("empty");
+  const loadError = document.getElementById("load-error");
+
+  let recipes = [];
+  let activeCategory = "All";
+  let scale = 1;
+  const checks = loadChecks();
+
+  const SCALES = [
+    { label: "Half", value: 0.5 },
+    { label: "Standard", value: 1 },
+    { label: "Double", value: 2 },
+  ];
+
+  function loadChecks() {
+    try {
+      return JSON.parse(localStorage.getItem("rhodes-cookbook-checks") || "{}");
+    } catch {
+      return {};
+    }
+  }
+
+  function saveChecks() {
+    try {
+      localStorage.setItem("rhodes-cookbook-checks", JSON.stringify(checks));
+    } catch {
+      /* private mode */
+    }
+  }
+
+  function escapeHtml(value) {
+    return String(value)
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;");
+  }
+
+  function categories() {
+    const seen = [];
+    for (const recipe of recipes) {
+      if (recipe.category && !seen.includes(recipe.category)) seen.push(recipe.category);
+    }
+    return ["All", ...seen];
+  }
+
+  function haystack(recipe) {
+    const ingredients = (recipe.ingredientGroups || [])
+      .flatMap((group) => [group.name, ...(group.items || [])])
+      .join(" ");
+    return [recipe.title, recipe.category, recipe.summary, ingredients].join(" ").toLowerCase();
+  }
+
+  function filtered() {
+    const q = searchEl.value.trim().toLowerCase();
+    return recipes.filter((recipe) => {
+      const catOk = activeCategory === "All" || recipe.category === activeCategory;
+      const textOk = !q || haystack(recipe).includes(q);
+      return catOk && textOk;
+    });
+  }
+
+  function renderFilters() {
+    filtersEl.innerHTML = categories()
+      .map((name) => {
+        const pressed = name === activeCategory ? "true" : "false";
+        return '<button type="button" class="pill" data-category="' + escapeHtml(name) + '" aria-pressed="' + pressed + '">' + escapeHtml(name) + "</button>";
+      })
+      .join("");
+  }
+
+  function renderCards() {
+    const list = filtered();
+    countEl.textContent = list.length === 1 ? "1 recipe" : list.length + " recipes";
+    emptyEl.hidden = list.length !== 0;
+    cardsEl.innerHTML = list
+      .map((recipe) => {
+        return (
+          '<a class="card" href="#' + encodeURIComponent(recipe.id) + '">' +
+          '<span class="badge">' + escapeHtml(recipe.category) + "</span>" +
+          "<h2>" + escapeHtml(recipe.title) + "</h2>" +
+          "<p>" + escapeHtml(recipe.summary) + "</p>" +
+          '<div class="meta">' +
+          "<span>Prep " + escapeHtml(recipe.prep) + "</span>" +
+          "<span>Cook " + escapeHtml(recipe.cook) + "</span>" +
+          "<span>Serves " + escapeHtml(recipe.servings) + "</span>" +
+          "</div></a>"
+        );
+      })
+      .join("");
+  }
+
+  const UNICODE = {
+    "½": 1 / 2,
+    "⅓": 1 / 3,
+    "⅔": 2 / 3,
+    "¼": 1 / 4,
+    "¾": 3 / 4,
+    "⅛": 1 / 8,
+    "⅜": 3 / 8,
+    "⅝": 5 / 8,
+    "⅞": 7 / 8,
+  };
+
+  function parseLeadingQuantity(text) {
+    const mixed = text.match(/^(\d+)\s+(\d+)\/(\d+)\b/);
+    if (mixed) {
+      return { value: Number(mixed[1]) + Number(mixed[2]) / Number(mixed[3]), length: mixed[0].length };
+    }
+    const frac = text.match(/^(\d+)\/(\d+)\b/);
+    if (frac) {
+      return { value: Number(frac[1]) / Number(frac[2]), length: frac[0].length };
+    }
+    const uni = text.match(/^([½⅓⅔¼¾⅛⅜⅝⅞])/);
+    if (uni) {
+      return { value: UNICODE[uni[1]], length: uni[0].length };
+    }
+    const num = text.match(/^(\d+(?:\.\d+)?)/);
+    if (num) {
+      return { value: Number(num[1]), length: num[0].length };
+    }
+    return null;
+  }
+
+  function formatQuantity(n) {
+    if (!Number.isFinite(n)) return "";
+    const sign = n < 0 ? "-" : "";
+    n = Math.abs(n);
+    let whole = Math.floor(n + 1e-9);
+    let frac = n - whole;
+    if (frac > 0.98) {
+      whole += 1;
+      frac = 0;
+    }
+    if (frac < 0.02) return sign + String(whole);
+
+    const candidates = [
+      [1, 8], [1, 6], [1, 4], [1, 3], [3, 8], [1, 2],
+      [5, 8], [2, 3], [3, 4], [5, 6], [7, 8],
+    ];
+    let best = null;
+    let bestDiff = Infinity;
+    for (const pair of candidates) {
+      const diff = Math.abs(frac - pair[0] / pair[1]);
+      if (diff < bestDiff) {
+        bestDiff = diff;
+        best = pair;
+      }
+    }
+    if (bestDiff > 0.03) {
+      const rounded = Math.round(n * 100) / 100;
+      return sign + String(rounded);
+    }
+    const fracText = best[0] + "/" + best[1];
+    return sign + (whole ? whole + " " + fracText : fracText);
+  }
+
+  const PLURALS = {
+    cup: "cups",
+    cups: "cups",
+    can: "cans",
+    cans: "cans",
+    egg: "eggs",
+    eggs: "eggs",
+    packet: "packets",
+    packets: "packets",
+    bun: "buns",
+    buns: "buns",
+    lb: "lbs",
+    lbs: "lbs",
+  };
+  const SINGULARS = {
+    cups: "cup",
+    cup: "cup",
+    cans: "can",
+    can: "can",
+    eggs: "egg",
+    egg: "egg",
+    packets: "packet",
+    packet: "packet",
+    buns: "bun",
+    bun: "bun",
+    lbs: "lb",
+    lb: "lb",
+  };
+
+  function adjustNoun(rest, qty) {
+    const singular = qty > 0 && qty <= 1;
+    let changed = false;
+    return rest.replace(/\b([A-Za-z]+)\b/g, (word, _unused, offset, whole) => {
+      if (changed || offset > 28) return word;
+      const lower = word.toLowerCase();
+      if (!SINGULARS[lower] && !PLURALS[lower]) return word;
+      const after = whole.slice(offset + word.length);
+      // "egg noodles" uses egg as an adjective, not a count.
+      if ((lower === "egg" || lower === "eggs") && /^\s+noodles\b/i.test(after)) return word;
+      changed = true;
+      let next = word;
+      if (singular && SINGULARS[lower]) next = SINGULARS[lower];
+      if (!singular && PLURALS[lower]) next = PLURALS[lower];
+      if (word[0] === word[0].toUpperCase()) next = next[0].toUpperCase() + next.slice(1);
+      return next;
+    });
+  }
+
+  function scaleIngredient(text, factor) {
+    if (factor === 1) return text;
+    const parsed = parseLeadingQuantity(text);
+    if (!parsed) return text;
+    const qty = parsed.value * factor;
+    const rest = adjustNoun(text.slice(parsed.length), qty);
+    return formatQuantity(qty) + rest;
+  }
+
+  function scaleServings(text, factor) {
+    if (factor === 1) return text;
+    return text.replace(/\d+(?:\.\d+)?/g, (num) => formatQuantity(Number(num) * factor));
+  }
+
+  function checkedSet(id) {
+    if (!checks[id]) checks[id] = {};
+    return checks[id];
+  }
+
+  function renderRecipe(recipe) {
+    const groups = recipe.ingredientGroups || [];
+    let index = 0;
+    const groupHtml = groups
+      .map((group) => {
+        const heading = group.name ? '<h3 class="group-name">' + escapeHtml(group.name) + "</h3>" : "";
+        const items = (group.items || [])
+          .map((item) => {
+            const key = String(index);
+            const scaled = scaleIngredient(item, scale);
+            const isChecked = Boolean(checkedSet(recipe.id)[key]);
+            index += 1;
+            return (
+              '<li><label class="ing">' +
+              '<input type="checkbox" data-key="' + key + '"' + (isChecked ? " checked" : "") + ">" +
+              "<span>" + escapeHtml(scaled) + "</span>" +
+              "</label></li>"
+            );
+          })
+          .join("");
+        return heading + '<ul class="ingredients">' + items + "</ul>";
+      })
+      .join("");
+
+    const scaleButtons = SCALES.map((option) => {
+      const pressed = option.value === scale ? "true" : "false";
+      return '<button type="button" class="scale-btn" data-scale="' + option.value + '" aria-pressed="' + pressed + '">' + option.label + "</button>";
+    }).join("");
+
+    const steps = (recipe.steps || []).map((step) => "<li><span>" + escapeHtml(step) + "</span></li>").join("");
+    const serves = scaleServings(String(recipe.servings), scale);
+    const scaleLabel = scale === 0.5 ? "Half batch" : scale === 2 ? "Double batch" : "Standard batch";
+
+    recipeEl.innerHTML =
+      '<a class="back" href="#recipes">← Back to Recipes</a>' +
+      '<div class="recipe-hero">' +
+      '<span class="badge">' + escapeHtml(recipe.category) + "</span>" +
+      '<h2 class="recipe-title">' + escapeHtml(recipe.title) + "</h2>" +
+      '<p class="summary">' + escapeHtml(recipe.summary) + "</p>" +
+      '<div class="meta">' +
+      "<span>Prep " + escapeHtml(recipe.prep) + "</span>" +
+      "<span>Cook " + escapeHtml(recipe.cook) + "</span>" +
+      "<span>Serves " + escapeHtml(serves) + "</span>" +
+      "</div></div>" +
+      '<section class="panel" aria-labelledby="batch-heading">' +
+      '<h2 id="batch-heading">Batch size</h2>' +
+      '<div class="scaler" role="group" aria-label="Batch size">' + scaleButtons + "</div>" +
+      '<p class="scale-note">' + scaleLabel + " · serves " + escapeHtml(serves) + "</p>" +
+      "</section>" +
+      '<section class="panel" aria-labelledby="ing-heading">' +
+      '<h2 id="ing-heading">Ingredients</h2>' +
+      groupHtml +
+      '<button type="button" class="reset" id="reset-checks">Reset checks</button>' +
+      "</section>" +
+      '<section class="panel" aria-labelledby="steps-heading">' +
+      '<h2 id="steps-heading">Steps</h2>' +
+      '<ol class="steps">' + steps + "</ol>" +
+      "</section>" +
+      (recipe.tip
+        ? '<section class="panel tip" aria-labelledby="tip-heading"><h2 id="tip-heading">Kitchen Tip</h2><p>' + escapeHtml(recipe.tip) + "</p></section>"
+        : "");
+
+    recipeEl.querySelectorAll(".scale-btn").forEach((button) => {
+      button.addEventListener("click", () => {
+        scale = Number(button.dataset.scale);
+        renderRecipe(recipe);
+      });
+    });
+
+    recipeEl.querySelectorAll('.ing input[type="checkbox"]').forEach((box) => {
+      box.addEventListener("change", () => {
+        checkedSet(recipe.id)[box.dataset.key] = box.checked;
+        saveChecks();
+      });
+    });
+
+    const reset = document.getElementById("reset-checks");
+    reset.addEventListener("click", () => {
+      checks[recipe.id] = {};
+      saveChecks();
+      renderRecipe(recipe);
+    });
+  }
+
+  function currentId() {
+    const raw = decodeURIComponent(location.hash.replace(/^#/, ""));
+    if (!raw || raw === "recipes" || raw === "main") return "";
+    return raw;
+  }
+
+  function route() {
+    const id = currentId();
+    const recipe = recipes.find((item) => item.id === id);
+    if (recipe) {
+      picker.hidden = true;
+      recipeEl.hidden = false;
+      document.title = recipe.title + " · Rhodes Family Cookbook";
+      renderRecipe(recipe);
+      window.scrollTo(0, 0);
+      return;
+    }
+    recipeEl.hidden = true;
+    recipeEl.innerHTML = "";
+    picker.hidden = false;
+    document.title = "Rhodes Family Cookbook";
+    renderFilters();
+    renderCards();
+    if (id) {
+      history.replaceState(null, "", location.pathname + location.search);
+    }
+  }
+
+  filtersEl.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-category]");
+    if (!button) return;
+    activeCategory = button.dataset.category;
+    renderFilters();
+    renderCards();
+  });
+
+  searchEl.addEventListener("input", renderCards);
+  window.addEventListener("hashchange", () => {
+    scale = 1;
+    route();
+  });
+
+  fetch("recipes.json", { cache: "no-cache" })
+    .then((response) => {
+      if (!response.ok) throw new Error("recipes");
+      return response.json();
+    })
+    .then((data) => {
+      recipes = Array.isArray(data) ? data : data.recipes || [];
+      route();
+    })
+    .catch(() => {
+      loadError.hidden = false;
+      picker.hidden = true;
+    });
+})();
