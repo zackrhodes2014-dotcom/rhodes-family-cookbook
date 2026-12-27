@@ -271,6 +271,34 @@
         "Thicken and serve (optional): If you want a thicker gravy, press Sauté, stir together 2 tbsp cornstarch and 2 tbsp cold water, pour it in, and simmer 2–3 minutes until thickened. Taste for salt and pepper and serve hot."
       ],
       "tip": ""
+    },
+    {
+      "id": "rhodes-christmas-cake",
+      "title": "Rhodes Christmas Cake",
+      "category": "Desserts",
+      "prep": "15 min",
+      "cook": "No bake (chill to set)",
+      "servings": "12–16 slices",
+      "summary": "No-bake Rhodes family holiday cake of crushed graham crackers, raisins, coconut, and sweetened condensed milk, mixed by hand and pressed firmly into a lined pan.",
+      "ingredientGroups": [
+        {
+          "name": "",
+          "items": [
+            "1 box graham crackers, crushed",
+            "1 regular box raisins",
+            "1 package coconut (5 oz unsweetened or 14 oz sweetened)",
+            "2 cans sweetened condensed milk"
+          ]
+        }
+      ],
+      "steps": [
+        "Crush the box of graham crackers into crumbs in a large bowl.",
+        "Add the raisins, coconut, and both cans of sweetened condensed milk.",
+        "Mix thoroughly by hand until everything is evenly coated.",
+        "Press the mixture firmly into a lined pan (a graham cracker box, loaf pan, mini tins, or muffin pan).",
+        "Chill until firm, then slice and serve."
+      ],
+      "tip": "Unsweetened coconut bags are much lighter (5 oz) than sweetened (12–14 oz) — either works, just use one package. Mixing well and pressing tight are the key."
     }
   ]
 }
